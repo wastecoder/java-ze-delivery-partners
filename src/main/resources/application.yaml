@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: partners-api
+  docker:
+    compose:
+      enable: true
