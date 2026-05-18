@@ -3,4 +3,7 @@ spring:
     name: partners-api
   docker:
     compose:
-      enable: true
+      enabled: true
+  data:
+    mongodb:
+      uri: mongodb://root:secret@localhost:27017/partners?authSource=admin
