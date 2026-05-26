@@ -7,3 +7,10 @@ spring:
   data:
     mongodb:
       uri: mongodb://root:secret@localhost:27017/partners?authSource=admin
+      auto-index-creation: false
+
+mongock:
+  enabled: true
+  migration-scan-package:
+    - com.wastecoder.partners.config.mongock.migrations
+  transactional: false
