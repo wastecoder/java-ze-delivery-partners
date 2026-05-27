@@ -8,6 +8,8 @@ import com.wastecoder.partners.adapter.persistence.PartnerDocument;
 import com.wastecoder.partners.adapter.persistence.PartnerDocumentDatabase;
 import com.wastecoder.partners.testsupport.mother.CreatePartnerRequestPayloadMother;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
+import com.wastecoder.partners.testsupport.mother.PartnerDocumentMother;
+import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
 import com.wastecoder.partners.testsupport.mother.PartnerMother;
 import com.wastecoder.partners.testsupport.mother.PointMother;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -114,6 +117,42 @@ class PartnerControllerIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         assertThat(database.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("GIVEN a partner persisted in MongoDB WHEN GET /partners/{id} THEN returns 200 with full PartnerResponse body")
+    void shouldReturn200WithPersistedPartnerOnGetById() throws Exception {
+        // Given
+        PartnerDocument stored = database.save(PartnerDocumentMother.aValidPartnerDocument());
+
+        // When / Then
+        mockMvc.perform(get("/partners/{id}", stored.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(stored.getId()))
+                .andExpect(jsonPath("$.tradingName").value(PartnerMother.DEFAULT_TRADING_NAME))
+                .andExpect(jsonPath("$.ownerName").value(PartnerMother.DEFAULT_OWNER_NAME))
+                .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE))
+                .andExpect(jsonPath("$.address.type").value("Point"))
+                .andExpect(jsonPath("$.address.coordinates[0]").value(PointMother.DEFAULT_LONGITUDE))
+                .andExpect(jsonPath("$.address.coordinates[1]").value(PointMother.DEFAULT_LATITUDE))
+                .andExpect(jsonPath("$.coverageArea.type").value("MultiPolygon"));
+    }
+
+    @Test
+    @DisplayName("GIVEN no partner persisted with the given id WHEN GET /partners/{id} THEN returns 404 with Problem Details carrying partnerId")
+    void shouldReturn404WithProblemDetailWhenPartnerIsNotFound() throws Exception {
+        // Given (collection emptied by @BeforeEach)
+
+        // When / Then
+        mockMvc.perform(get("/partners/{id}", PartnerIdMother.DEFAULT_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Partner not found"))
+                .andExpect(jsonPath("$.detail")
+                        .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
+                .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {

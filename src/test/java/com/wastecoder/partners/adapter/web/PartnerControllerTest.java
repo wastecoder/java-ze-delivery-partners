@@ -5,8 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wastecoder.partners.application.port.in.CreatePartnerUseCase;
+import com.wastecoder.partners.application.port.in.GetPartnerUseCase;
 import com.wastecoder.partners.application.viewmodel.CreatePartnerCommand;
+import com.wastecoder.partners.domain.PartnerId;
 import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
+import com.wastecoder.partners.domain.exception.PartnerNotFoundException;
 import com.wastecoder.partners.testsupport.mother.CreatePartnerRequestPayloadMother;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
 import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
@@ -35,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -60,6 +64,9 @@ class PartnerControllerTest {
 
     @MockitoBean
     private CreatePartnerUseCase createPartnerUseCase;
+
+    @MockitoBean
+    private GetPartnerUseCase getPartnerUseCase;
 
     private ObjectNode validPayload;
 
@@ -183,6 +190,48 @@ class PartnerControllerTest {
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(DocumentMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE));
+    }
+
+    @Test
+    @DisplayName("GIVEN existing id WHEN GET /partners/{id} THEN returns 200 with PartnerResponse body and forwards id to the use case")
+    void shouldReturn200WithPartnerWhenIdExists() throws Exception {
+        // Given
+        when(getPartnerUseCase.execute(any(PartnerId.class))).thenReturn(PartnerMother.aValidPartner());
+
+        // When / Then
+        mockMvc.perform(get("/partners/{id}", PartnerIdMother.DEFAULT_VALUE))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(PartnerIdMother.DEFAULT_VALUE))
+                .andExpect(jsonPath("$.tradingName").value(PartnerMother.DEFAULT_TRADING_NAME))
+                .andExpect(jsonPath("$.ownerName").value(PartnerMother.DEFAULT_OWNER_NAME))
+                .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE))
+                .andExpect(jsonPath("$.address.type").value("Point"))
+                .andExpect(jsonPath("$.address.coordinates[0]").value(PointMother.DEFAULT_LONGITUDE))
+                .andExpect(jsonPath("$.address.coordinates[1]").value(PointMother.DEFAULT_LATITUDE))
+                .andExpect(jsonPath("$.coverageArea.type").value("MultiPolygon"));
+
+        ArgumentCaptor<PartnerId> captor = ArgumentCaptor.forClass(PartnerId.class);
+        verify(getPartnerUseCase).execute(captor.capture());
+        assertThat(captor.getValue().value()).isEqualTo(PartnerIdMother.DEFAULT_VALUE);
+    }
+
+    @Test
+    @DisplayName("GIVEN use case throws PartnerNotFoundException WHEN GET /partners/{id} THEN returns 404 with ProblemDetail body carrying partnerId")
+    void shouldReturn404WithProblemDetailWhenPartnerIsNotFound() throws Exception {
+        // Given
+        when(getPartnerUseCase.execute(any(PartnerId.class)))
+                .thenThrow(new PartnerNotFoundException(PartnerIdMother.DEFAULT_VALUE));
+
+        // When / Then
+        mockMvc.perform(get("/partners/{id}", PartnerIdMother.DEFAULT_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Partner not found"))
+                .andExpect(jsonPath("$.detail")
+                        .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
+                .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {

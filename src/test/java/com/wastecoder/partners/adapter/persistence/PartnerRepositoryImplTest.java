@@ -1,6 +1,7 @@
 package com.wastecoder.partners.adapter.persistence;
 
 import com.wastecoder.partners.domain.Partner;
+import com.wastecoder.partners.domain.PartnerId;
 import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
 import com.wastecoder.partners.testsupport.mother.PartnerDocumentMother;
@@ -13,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -64,5 +67,38 @@ class PartnerRepositoryImplTest {
         assertThat(ex.document()).isEqualTo(DocumentMother.DEFAULT_VALUE);
         assertThat(ex.getMessage()).contains(DocumentMother.DEFAULT_VALUE);
         assertThat(ex.getCause()).isSameAs(duplicate);
+    }
+
+    @Test
+    @DisplayName("GIVEN database returns a document WHEN findById THEN returns mapped domain partner")
+    void shouldReturnMappedPartnerWhenDatabaseFindsDocument() {
+        // Given
+        PartnerId id = PartnerIdMother.aValidPartnerId();
+        when(database.findById(PartnerIdMother.DEFAULT_VALUE))
+                .thenReturn(Optional.of(PartnerDocumentMother.aValidPartnerDocument()));
+
+        // When
+        Optional<Partner> result = assertDoesNotThrow(() -> sut.findById(id));
+
+        // Then
+        assertThat(result).isPresent();
+        Partner partner = result.get();
+        assertThat(partner.id().value()).isEqualTo(PartnerIdMother.DEFAULT_VALUE);
+        assertThat(partner.document().value()).isEqualTo(DocumentMother.DEFAULT_VALUE);
+        assertThat(partner.tradingName()).isEqualTo(PartnerMother.DEFAULT_TRADING_NAME);
+    }
+
+    @Test
+    @DisplayName("GIVEN database returns empty WHEN findById THEN returns empty Optional without throwing")
+    void shouldReturnEmptyWhenDatabaseHasNoDocument() {
+        // Given
+        PartnerId id = PartnerIdMother.aValidPartnerId();
+        when(database.findById(PartnerIdMother.DEFAULT_VALUE)).thenReturn(Optional.empty());
+
+        // When
+        Optional<Partner> result = assertDoesNotThrow(() -> sut.findById(id));
+
+        // Then
+        assertThat(result).isEmpty();
     }
 }

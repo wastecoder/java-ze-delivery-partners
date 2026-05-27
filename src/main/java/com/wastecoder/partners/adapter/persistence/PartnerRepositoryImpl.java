@@ -2,9 +2,12 @@ package com.wastecoder.partners.adapter.persistence;
 
 import com.wastecoder.partners.application.port.out.PartnerRepository;
 import com.wastecoder.partners.domain.Partner;
+import com.wastecoder.partners.domain.PartnerId;
 import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 public class PartnerRepositoryImpl implements PartnerRepository {
@@ -23,5 +26,11 @@ public class PartnerRepositoryImpl implements PartnerRepository {
         } catch (DuplicateKeyException ex) {
             throw new DocumentAlreadyRegisteredException(partner.document().value(), ex);
         }
+    }
+
+    @Override
+    public Optional<Partner> findById(PartnerId id) {
+        return database.findById(id.value())
+                .map(PartnerDocumentMapper::fromDocumentToDomain);
     }
 }

@@ -3,13 +3,17 @@ package com.wastecoder.partners.adapter.web;
 import com.wastecoder.partners.adapter.web.dto.request.CreatePartnerRequest;
 import com.wastecoder.partners.adapter.web.dto.response.PartnerResponse;
 import com.wastecoder.partners.application.port.in.CreatePartnerUseCase;
+import com.wastecoder.partners.application.port.in.GetPartnerUseCase;
 import com.wastecoder.partners.domain.Partner;
+import com.wastecoder.partners.domain.PartnerId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,9 +29,12 @@ import java.net.URI;
 public class PartnerController {
 
     private final CreatePartnerUseCase createPartnerUseCase;
+    private final GetPartnerUseCase getPartnerUseCase;
 
-    public PartnerController(CreatePartnerUseCase createPartnerUseCase) {
+    public PartnerController(CreatePartnerUseCase createPartnerUseCase,
+                             GetPartnerUseCase getPartnerUseCase) {
         this.createPartnerUseCase = createPartnerUseCase;
+        this.getPartnerUseCase = getPartnerUseCase;
     }
 
     @PostMapping
@@ -49,5 +56,20 @@ public class PartnerController {
                 .toUri();
 
         return ResponseEntity.created(location).body(PartnerResponse.from(partner));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(
+            summary = "Retrieve a partner by id",
+            description = "Returns the partner matching the given id, or 404 when no partner exists with that id."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Partner found"),
+            @ApiResponse(responseCode = "400", description = "Invalid id"),
+            @ApiResponse(responseCode = "404", description = "Partner not found")
+    })
+    public ResponseEntity<PartnerResponse> getById(@PathVariable String id) {
+        Partner partner = getPartnerUseCase.execute(new PartnerId(id));
+        return ResponseEntity.ok(PartnerResponse.from(partner));
     }
 }
