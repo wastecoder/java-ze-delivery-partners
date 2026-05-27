@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: seed
   application:
     name: partners-api
   docker:
