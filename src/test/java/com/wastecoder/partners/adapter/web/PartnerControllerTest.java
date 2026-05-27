@@ -12,6 +12,7 @@ import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
 import com.wastecoder.partners.testsupport.mother.PartnerMother;
 import com.wastecoder.partners.testsupport.mother.PointMother;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,9 +66,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN valid create-partner payload WHEN POST /partners THEN returns 201 with Location, JSON body and forwards the command to the use case")
     void shouldReturn201AndLocationOnHappyPath() throws Exception {
+        // Given
         when(createPartnerUseCase.execute(any())).thenReturn(PartnerMother.aValidPartner());
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location",
@@ -95,9 +99,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN payload missing tradingName WHEN POST /partners THEN returns 400 and does not invoke the use case")
     void shouldReturn400WhenTradingNameIsMissing() throws Exception {
+        // Given
         validPayload.remove("tradingName");
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isBadRequest());
 
@@ -105,9 +112,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN payload with address.type not equal to Point WHEN POST /partners THEN returns 400 and does not invoke the use case")
     void shouldReturn400WhenAddressTypeIsInvalid() throws Exception {
+        // Given
         ((ObjectNode) validPayload.get("address")).put("type", "LineString");
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isBadRequest());
 
@@ -115,9 +125,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN payload missing address WHEN POST /partners THEN returns 400 and does not invoke the use case")
     void shouldReturn400WhenAddressIsMissing() throws Exception {
+        // Given
         validPayload.remove("address");
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isBadRequest());
 
@@ -125,9 +138,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN payload with coverageArea.type not equal to MultiPolygon WHEN POST /partners THEN returns 400 and does not invoke the use case")
     void shouldReturn400WhenCoverageAreaTypeIsInvalid() throws Exception {
+        // Given
         ((ObjectNode) validPayload.get("coverageArea")).put("type", "Polygon");
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isBadRequest());
 
@@ -135,10 +151,13 @@ class PartnerControllerTest {
     }
 
     @Test
+    @DisplayName("GIVEN payload with address.coordinates of wrong size WHEN POST /partners THEN returns 400 and does not invoke the use case")
     void shouldReturn400WhenAddressCoordinatesHaveWrongSize() throws Exception {
+        // Given
         ArrayNode coords = objectMapper.createArrayNode().add(10.0);
         ((ObjectNode) validPayload.get("address")).set("coordinates", coords);
 
+        // When / Then
         mockMvc.perform(jsonPost(validPayload))
                 .andExpect(status().isBadRequest());
 

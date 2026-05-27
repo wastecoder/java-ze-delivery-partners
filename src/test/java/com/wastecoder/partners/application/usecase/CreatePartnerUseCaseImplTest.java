@@ -10,28 +10,33 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class CreatePartnerUseCaseImplTest {
 
     private static ValidatorFactory validatorFactory;
     private static Validator validator;
 
+    @Mock
     private PartnerRepository repository;
+
     private CreatePartnerUseCaseImpl useCase;
 
     @BeforeAll
@@ -47,17 +52,20 @@ class CreatePartnerUseCaseImplTest {
 
     @BeforeEach
     void setUp() {
-        repository = mock(PartnerRepository.class);
         useCase = new CreatePartnerUseCaseImpl(repository, validator);
     }
 
     @Test
+    @DisplayName("GIVEN valid command WHEN executing create-partner THEN generates UUID id, propagates command fields and persists the partner")
     void shouldGenerateIdValidateAndPersistPartner() {
+        // Given
         CreatePartnerCommand command = CreatePartnerCommandMother.aValidCommand();
         when(repository.save(any(Partner.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Partner result = useCase.execute(command);
+        // When
+        Partner result = Assertions.assertDoesNotThrow(() -> useCase.execute(command));
 
+        // Then
         ArgumentCaptor<Partner> captor = ArgumentCaptor.forClass(Partner.class);
         verify(repository).save(captor.capture());
         Partner persisted = captor.getValue();
@@ -75,38 +83,33 @@ class CreatePartnerUseCaseImplTest {
     }
 
     @Test
+    @DisplayName("GIVEN repository returns a different Partner instance WHEN executing create-partner THEN returns the Partner produced by the repository")
     void shouldReturnPartnerProducedByRepository() {
+        // Given
         CreatePartnerCommand command = CreatePartnerCommandMother.aValidCommand();
         Partner saved = PartnerMother.aValidPartner();
         when(repository.save(any(Partner.class))).thenReturn(saved);
 
-        Partner result = useCase.execute(command);
+        // When
+        Partner result = Assertions.assertDoesNotThrow(() -> useCase.execute(command));
 
+        // Then
         assertThat(result).isSameAs(saved);
     }
 
     @Test
-    void shouldThrowConstraintViolationExceptionAndNotPersistWhenCommandIsInvalid() {
+    @DisplayName("GIVEN command with blank tradingName WHEN executing create-partner THEN throws ConstraintViolationException on tradingName and skips repository.save")
+    void shouldThrowConstraintViolationAndNotPersistWhenCommandIsInvalid() {
+        // Given
         CreatePartnerCommand command = CreatePartnerCommandMother.aCommandWithBlankTradingName();
 
-        assertThatThrownBy(() -> useCase.execute(command))
-                .isInstanceOf(ConstraintViolationException.class)
-                .satisfies(thrown -> {
-                    ConstraintViolationException cve = (ConstraintViolationException) thrown;
-                    assertThat(cve.getConstraintViolations())
-                            .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("tradingName"));
-                });
-
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void shouldNotCallRepositoryWhenValidationFails() {
-        CreatePartnerCommand command = CreatePartnerCommandMother.aCommandWithBlankTradingName();
-
-        assertThatThrownBy(() -> useCase.execute(command))
-                .isInstanceOf(ConstraintViolationException.class);
-
+        // When / Then
+        ConstraintViolationException exception = Assertions.assertThrows(
+                ConstraintViolationException.class,
+                () -> useCase.execute(command)
+        );
+        assertThat(exception.getConstraintViolations())
+                .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("tradingName"));
         verify(repository, never()).save(any());
     }
 }
