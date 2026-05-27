@@ -42,7 +42,7 @@ dependencies {
 	implementation("io.mongock:mongodb-springdata-v4-driver:${property("mongockVersion")}")
 
 	// Documentation
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6")
 
 
 	// ========================

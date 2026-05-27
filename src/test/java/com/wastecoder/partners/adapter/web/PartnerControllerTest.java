@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wastecoder.partners.application.port.in.CreatePartnerUseCase;
 import com.wastecoder.partners.application.viewmodel.CreatePartnerCommand;
+import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
 import com.wastecoder.partners.testsupport.mother.CreatePartnerRequestPayloadMother;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
 import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
@@ -23,6 +24,7 @@ import org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfigurat
 import org.springframework.boot.autoconfigure.data.mongo.MongoReactiveDataAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PartnerController.class)
+@Import(GlobalExceptionHandler.class)
 @ImportAutoConfiguration(exclude = {
         MongoAutoConfiguration.class,
         MongoDataAutoConfiguration.class,
@@ -162,6 +165,24 @@ class PartnerControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(createPartnerUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN use case throws DocumentAlreadyRegisteredException WHEN POST /partners THEN returns 409 with ProblemDetail body")
+    void shouldReturn409WithProblemDetailWhenDocumentAlreadyRegistered() throws Exception {
+        // Given
+        when(createPartnerUseCase.execute(any()))
+                .thenThrow(new DocumentAlreadyRegisteredException(DocumentMother.DEFAULT_VALUE, null));
+
+        // When / Then
+        mockMvc.perform(jsonPost(validPayload))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Document already registered"))
+                .andExpect(jsonPath("$.detail")
+                        .value(org.hamcrest.Matchers.containsString(DocumentMother.DEFAULT_VALUE)))
+                .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE));
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {
