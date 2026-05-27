@@ -18,4 +18,18 @@ public final class LinearRingMother {
                 new Point(30, 20)
         ));
     }
+
+    public static LinearRing aSquareRingAround(double centerLng, double centerLat, double halfSide) {
+        double west = centerLng - halfSide;
+        double east = centerLng + halfSide;
+        double south = centerLat - halfSide;
+        double north = centerLat + halfSide;
+        return new LinearRing(List.of(
+                new Point(west, south),
+                new Point(east, south),
+                new Point(east, north),
+                new Point(west, north),
+                new Point(west, south)
+        ));
+    }
 }

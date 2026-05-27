@@ -5,9 +5,12 @@ import com.wastecoder.partners.application.port.out.PartnerRepository;
 import com.wastecoder.partners.domain.Partner;
 import com.wastecoder.partners.domain.PartnerId;
 import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
+import com.wastecoder.partners.domain.geo.Point;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
+import com.wastecoder.partners.testsupport.mother.MultiPolygonMother;
 import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
 import com.wastecoder.partners.testsupport.mother.PartnerMother;
+import com.wastecoder.partners.testsupport.mother.PointMother;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,6 +86,51 @@ class PartnerRepositoryImplIntegrationTest {
 
         // When
         Optional<Partner> found = assertDoesNotThrow(() -> repository.findById(unknown));
+
+        // Then
+        assertThat(found).isEmpty();
+    }
+
+    @Test
+    @DisplayName("GIVEN a single partner whose coverage contains the point WHEN findNearestCoveringPoint THEN returns that partner")
+    void shouldReturnSinglePartnerCoveringPoint() {
+        // Given
+        Partner persisted = assertDoesNotThrow(() -> repository.save(PartnerMother.aPartnerCoveringSquareAroundOrigin()));
+        Point queryPoint = PointMother.aPointAt(MultiPolygonMother.ORIGIN, MultiPolygonMother.ORIGIN);
+
+        // When
+        Optional<Partner> found = assertDoesNotThrow(() -> repository.findNearestCoveringPoint(queryPoint));
+
+        // Then
+        assertThat(found).isPresent();
+        assertThat(found.get().id().value()).isEqualTo(persisted.id().value());
+    }
+
+    @Test
+    @DisplayName("GIVEN two partners whose coverages both contain the point WHEN findNearestCoveringPoint THEN returns the one whose address is nearest")
+    void shouldReturnPartnerWithNearestAddressWhenMultipleCover() {
+        // Given
+        assertDoesNotThrow(() -> repository.save(PartnerMother.aPartnerCoveringOriginWithFarAddress()));
+        assertDoesNotThrow(() -> repository.save(PartnerMother.aPartnerCoveringOriginWithNearbyAddress()));
+        Point queryPoint = PointMother.aPointAt(MultiPolygonMother.ORIGIN, MultiPolygonMother.ORIGIN);
+
+        // When
+        Optional<Partner> found = assertDoesNotThrow(() -> repository.findNearestCoveringPoint(queryPoint));
+
+        // Then
+        assertThat(found).isPresent();
+        assertThat(found.get().id().value()).isEqualTo(PartnerMother.COVERING_ORIGIN_ID);
+    }
+
+    @Test
+    @DisplayName("GIVEN no partner whose coverage contains the point WHEN findNearestCoveringPoint THEN returns empty")
+    void shouldReturnEmptyWhenNoPartnerCoversThePoint() {
+        // Given
+        assertDoesNotThrow(() -> repository.save(PartnerMother.aPartnerCoveringSquareAroundOrigin()));
+        Point queryPoint = PointMother.aPointAt(50.0, 50.0);
+
+        // When
+        Optional<Partner> found = assertDoesNotThrow(() -> repository.findNearestCoveringPoint(queryPoint));
 
         // Then
         assertThat(found).isEmpty();

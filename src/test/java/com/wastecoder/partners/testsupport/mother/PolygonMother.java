@@ -12,4 +12,8 @@ public final class PolygonMother {
     public static Polygon aValidPolygon() {
         return new Polygon(List.of(LinearRingMother.aValidRing()));
     }
+
+    public static Polygon aSquarePolygonAround(double centerLng, double centerLat, double halfSide) {
+        return new Polygon(List.of(LinearRingMother.aSquareRingAround(centerLng, centerLat, halfSide)));
+    }
 }
