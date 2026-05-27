@@ -112,4 +112,36 @@ class CreatePartnerUseCaseImplTest {
                 .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("tradingName"));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("GIVEN command with blank ownerName WHEN executing create-partner THEN throws ConstraintViolationException on ownerName and skips repository.save")
+    void shouldThrowConstraintViolationAndNotPersistWhenOwnerNameIsBlank() {
+        // Given
+        CreatePartnerCommand command = CreatePartnerCommandMother.aCommandWithBlankOwnerName();
+
+        // When / Then
+        ConstraintViolationException exception = Assertions.assertThrows(
+                ConstraintViolationException.class,
+                () -> useCase.execute(command)
+        );
+        assertThat(exception.getConstraintViolations())
+                .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("ownerName"));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN command with null document WHEN executing create-partner THEN throws ConstraintViolationException on document and skips repository.save")
+    void shouldThrowConstraintViolationAndNotPersistWhenDocumentIsNull() {
+        // Given
+        CreatePartnerCommand command = CreatePartnerCommandMother.aCommandWithNullDocument();
+
+        // When / Then
+        ConstraintViolationException exception = Assertions.assertThrows(
+                ConstraintViolationException.class,
+                () -> useCase.execute(command)
+        );
+        assertThat(exception.getConstraintViolations())
+                .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("document"));
+        verify(repository, never()).save(any());
+    }
 }

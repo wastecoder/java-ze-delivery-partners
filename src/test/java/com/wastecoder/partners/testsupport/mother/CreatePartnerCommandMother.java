@@ -26,4 +26,24 @@ public final class CreatePartnerCommandMother {
                 PointMother.aValidPoint()
         );
     }
+
+    public static CreatePartnerCommand aCommandWithBlankOwnerName() {
+        return new CreatePartnerCommand(
+                PartnerMother.DEFAULT_TRADING_NAME,
+                "   ",
+                DocumentMother.aValidDocument(),
+                MultiPolygonMother.aValidMultiPolygon(),
+                PointMother.aValidPoint()
+        );
+    }
+
+    public static CreatePartnerCommand aCommandWithNullDocument() {
+        return new CreatePartnerCommand(
+                PartnerMother.DEFAULT_TRADING_NAME,
+                PartnerMother.DEFAULT_OWNER_NAME,
+                null,
+                MultiPolygonMother.aValidMultiPolygon(),
+                PointMother.aValidPoint()
+        );
+    }
 }
