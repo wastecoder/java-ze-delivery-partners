@@ -6,8 +6,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wastecoder.partners.TestcontainersConfiguration;
 import com.wastecoder.partners.adapter.persistence.PartnerDocument;
 import com.wastecoder.partners.adapter.persistence.PartnerDocumentDatabase;
+import com.wastecoder.partners.application.port.out.PartnerRepository;
 import com.wastecoder.partners.testsupport.mother.CreatePartnerRequestPayloadMother;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
+import com.wastecoder.partners.testsupport.mother.MultiPolygonMother;
 import com.wastecoder.partners.testsupport.mother.PartnerDocumentMother;
 import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
 import com.wastecoder.partners.testsupport.mother.PartnerMother;
@@ -47,6 +49,9 @@ class PartnerControllerIntegrationTest {
 
     @Autowired
     private PartnerDocumentDatabase database;
+
+    @Autowired
+    private PartnerRepository repository;
 
     private ObjectNode validPayload;
 
@@ -153,6 +158,67 @@ class PartnerControllerIntegrationTest {
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
+    }
+
+    @Test
+    @DisplayName("GIVEN one partner covers the point WHEN GET /partners/search THEN returns 200 with that partner")
+    void shouldReturn200WithCoveringPartnerOnSearch() throws Exception {
+        // Given
+        repository.save(PartnerMother.aPartnerCoveringSquareAroundOrigin());
+
+        // When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", String.valueOf(MultiPolygonMother.ORIGIN))
+                        .param("lat", String.valueOf(MultiPolygonMother.ORIGIN)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(PartnerMother.COVERING_ORIGIN_ID))
+                .andExpect(jsonPath("$.document").value(PartnerMother.COVERING_ORIGIN_DOCUMENT));
+    }
+
+    @Test
+    @DisplayName("GIVEN two partners cover the point WHEN GET /partners/search THEN returns the one with the nearest address")
+    void shouldReturnNearestPartnerWhenMultipleCoverThePoint() throws Exception {
+        // Given
+        repository.save(PartnerMother.aPartnerCoveringOriginWithFarAddress());
+        repository.save(PartnerMother.aPartnerCoveringOriginWithNearbyAddress());
+
+        // When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", String.valueOf(MultiPolygonMother.ORIGIN))
+                        .param("lat", String.valueOf(MultiPolygonMother.ORIGIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(PartnerMother.COVERING_ORIGIN_ID));
+    }
+
+    @Test
+    @DisplayName("GIVEN no partner covers the point WHEN GET /partners/search THEN returns 404 Problem Details with longitude and latitude")
+    void shouldReturn404OnSearchWhenNoPartnerCoversThePoint() throws Exception {
+        // Given (collection emptied by @BeforeEach)
+
+        // When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", "50")
+                        .param("lat", "50"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("No partner covers point"))
+                .andExpect(jsonPath("$.longitude").value(50.0))
+                .andExpect(jsonPath("$.latitude").value(50.0));
+    }
+
+    @Test
+    @DisplayName("GIVEN coordinates out of range WHEN GET /partners/search THEN returns 400 Problem Details")
+    void shouldReturn400OnSearchWhenCoordinatesAreOutOfRange() throws Exception {
+        // Given / When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", "200")
+                        .param("lat", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid geometry"));
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {

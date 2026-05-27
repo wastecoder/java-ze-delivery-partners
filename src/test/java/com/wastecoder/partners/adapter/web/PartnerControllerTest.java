@@ -6,10 +6,13 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wastecoder.partners.application.port.in.CreatePartnerUseCase;
 import com.wastecoder.partners.application.port.in.GetPartnerUseCase;
+import com.wastecoder.partners.application.port.in.SearchNearestPartnerUseCase;
 import com.wastecoder.partners.application.viewmodel.CreatePartnerCommand;
 import com.wastecoder.partners.domain.PartnerId;
 import com.wastecoder.partners.domain.exception.DocumentAlreadyRegisteredException;
+import com.wastecoder.partners.domain.exception.NoPartnerCoversPointException;
 import com.wastecoder.partners.domain.exception.PartnerNotFoundException;
+import com.wastecoder.partners.domain.geo.Point;
 import com.wastecoder.partners.testsupport.mother.CreatePartnerRequestPayloadMother;
 import com.wastecoder.partners.testsupport.mother.DocumentMother;
 import com.wastecoder.partners.testsupport.mother.PartnerIdMother;
@@ -67,6 +70,9 @@ class PartnerControllerTest {
 
     @MockitoBean
     private GetPartnerUseCase getPartnerUseCase;
+
+    @MockitoBean
+    private SearchNearestPartnerUseCase searchNearestPartnerUseCase;
 
     private ObjectNode validPayload;
 
@@ -232,6 +238,110 @@ class PartnerControllerTest {
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
+    }
+
+    @Test
+    @DisplayName("GIVEN use case returns a partner WHEN GET /partners/search THEN returns 200 with PartnerResponse and forwards a Point with lng/lat to the use case")
+    void shouldReturn200WithPartnerOnSearchHappyPath() throws Exception {
+        // Given
+        when(searchNearestPartnerUseCase.execute(any(Point.class))).thenReturn(PartnerMother.aValidPartner());
+
+        // When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", String.valueOf(PointMother.DEFAULT_LONGITUDE))
+                        .param("lat", String.valueOf(PointMother.DEFAULT_LATITUDE)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(PartnerIdMother.DEFAULT_VALUE))
+                .andExpect(jsonPath("$.tradingName").value(PartnerMother.DEFAULT_TRADING_NAME))
+                .andExpect(jsonPath("$.address.type").value("Point"));
+
+        ArgumentCaptor<Point> captor = ArgumentCaptor.forClass(Point.class);
+        verify(searchNearestPartnerUseCase).execute(captor.capture());
+        Point forwarded = captor.getValue();
+        assertThat(forwarded.longitude()).isEqualTo(PointMother.DEFAULT_LONGITUDE);
+        assertThat(forwarded.latitude()).isEqualTo(PointMother.DEFAULT_LATITUDE);
+    }
+
+    @Test
+    @DisplayName("GIVEN use case throws NoPartnerCoversPointException WHEN GET /partners/search THEN returns 404 Problem Details carrying longitude and latitude")
+    void shouldReturn404WithProblemDetailWhenNoPartnerCoversThePoint() throws Exception {
+        // Given
+        when(searchNearestPartnerUseCase.execute(any(Point.class)))
+                .thenThrow(new NoPartnerCoversPointException(
+                        PointMother.DEFAULT_LONGITUDE, PointMother.DEFAULT_LATITUDE));
+
+        // When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", String.valueOf(PointMother.DEFAULT_LONGITUDE))
+                        .param("lat", String.valueOf(PointMother.DEFAULT_LATITUDE)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("No partner covers point"))
+                .andExpect(jsonPath("$.longitude").value(PointMother.DEFAULT_LONGITUDE))
+                .andExpect(jsonPath("$.latitude").value(PointMother.DEFAULT_LATITUDE));
+    }
+
+    @Test
+    @DisplayName("GIVEN lng out of range WHEN GET /partners/search THEN returns 400 Problem Details and does not invoke the use case")
+    void shouldReturn400WhenLngIsOutOfRange() throws Exception {
+        // Given / When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", "200")
+                        .param("lat", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid geometry"));
+
+        verify(searchNearestPartnerUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN lat out of range WHEN GET /partners/search THEN returns 400 Problem Details and does not invoke the use case")
+    void shouldReturn400WhenLatIsOutOfRange() throws Exception {
+        // Given / When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", "0")
+                        .param("lat", "100"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid geometry"));
+
+        verify(searchNearestPartnerUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN non-numeric lng WHEN GET /partners/search THEN returns 400 Problem Details with parameter 'lng' and does not invoke the use case")
+    void shouldReturn400WhenLngIsNotNumeric() throws Exception {
+        // Given / When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lng", "abc")
+                        .param("lat", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid request parameter"))
+                .andExpect(jsonPath("$.parameter").value("lng"));
+
+        verify(searchNearestPartnerUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN missing lng WHEN GET /partners/search THEN returns 400 Problem Details with parameter 'lng' and does not invoke the use case")
+    void shouldReturn400WhenLngIsMissing() throws Exception {
+        // Given / When / Then
+        mockMvc.perform(get("/partners/search")
+                        .param("lat", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Missing request parameter"))
+                .andExpect(jsonPath("$.parameter").value("lng"));
+
+        verify(searchNearestPartnerUseCase, never()).execute(any());
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {
