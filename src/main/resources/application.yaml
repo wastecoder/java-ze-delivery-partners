@@ -12,5 +12,5 @@ spring:
 mongock:
   enabled: true
   migration-scan-package:
-    - com.wastecoder.partners.config.mongock.migrations
+    - com.wastecoder.partners.adapter.config.mongock.migrations
   transactional: false

@@ -1,4 +1,4 @@
-package com.wastecoder.partners.config.mongock;
+package com.wastecoder.partners.adapter.config.mongock;
 
 import com.wastecoder.partners.TestcontainersConfiguration;
 import org.bson.Document;

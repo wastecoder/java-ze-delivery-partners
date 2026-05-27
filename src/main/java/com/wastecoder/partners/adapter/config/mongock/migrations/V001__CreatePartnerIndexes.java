@@ -1,4 +1,4 @@
-package com.wastecoder.partners.config.mongock.migrations;
+package com.wastecoder.partners.adapter.config.mongock.migrations;
 
 import io.mongock.api.annotations.ChangeUnit;
 import io.mongock.api.annotations.Execution;

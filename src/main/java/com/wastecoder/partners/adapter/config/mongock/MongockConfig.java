@@ -1,4 +1,4 @@
-package com.wastecoder.partners.config.mongock;
+package com.wastecoder.partners.adapter.config.mongock;
 
 import io.mongock.runner.springboot.EnableMongock;
 import org.springframework.context.annotation.Configuration;

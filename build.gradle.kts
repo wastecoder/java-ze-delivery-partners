@@ -85,8 +85,8 @@ jacoco {
 }
 
 val jacocoExcludes = listOf(
-	"**/adapter/in/web/dto/**",
-	"**/adapter/out/persistence/document/**",
+	"**/adapter/web/dto/**",
+	"**/adapter/persistence/document/**",
 	"com/wastecoder/partners/PartnersApiApplication.class"
 )
 
@@ -139,12 +139,12 @@ pitest {
 
 	targetClasses.set(setOf(
 		"com.wastecoder.partners.application.*",
-		"com.wastecoder.partners.adapter.in.web.*Controller"
+		"com.wastecoder.partners.adapter.web.*Controller"
 	))
 
 	targetTests.set(setOf(
 		"com.wastecoder.partners.application.*Test",
-		"com.wastecoder.partners.adapter.in.web.*ControllerTest"
+		"com.wastecoder.partners.adapter.web.*ControllerTest"
 	))
 
 	mutators.set(setOf("STRONGER"))
