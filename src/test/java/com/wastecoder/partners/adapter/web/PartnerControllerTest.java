@@ -32,6 +32,7 @@ import org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoCo
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -50,6 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(PartnerController.class)
 @Import(GlobalExceptionHandler.class)
+@TestPropertySource(properties = "problem-details.base-uri=https://test.example/problems")
 @ImportAutoConfiguration(exclude = {
         MongoAutoConfiguration.class,
         MongoDataAutoConfiguration.class,
@@ -58,6 +60,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         MongoReactiveDataAutoConfiguration.class
 })
 class PartnerControllerTest {
+
+    private static final String PROBLEM_BASE_URI = "https://test.example/problems";
 
     @Autowired
     private MockMvc mockMvc;
@@ -115,59 +119,79 @@ class PartnerControllerTest {
     }
 
     @Test
-    @DisplayName("GIVEN payload missing tradingName WHEN POST /partners THEN returns 400 and does not invoke the use case")
+    @DisplayName("GIVEN payload missing tradingName WHEN POST /partners THEN returns 400 Problem Details with validation-failed type and tradingName error and does not invoke the use case")
     void shouldReturn400WhenTradingNameIsMissing() throws Exception {
         // Given
         validPayload.remove("tradingName");
 
         // When / Then
         mockMvc.perform(jsonPost(validPayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors[0].field").value("tradingName"));
 
         verify(createPartnerUseCase, never()).execute(any());
     }
 
     @Test
-    @DisplayName("GIVEN payload with address.type not equal to Point WHEN POST /partners THEN returns 400 and does not invoke the use case")
+    @DisplayName("GIVEN payload with address.type not equal to Point WHEN POST /partners THEN returns 400 Problem Details with address.type error and does not invoke the use case")
     void shouldReturn400WhenAddressTypeIsInvalid() throws Exception {
         // Given
         ((ObjectNode) validPayload.get("address")).put("type", "LineString");
 
         // When / Then
         mockMvc.perform(jsonPost(validPayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors[0].field").value("address.type"));
 
         verify(createPartnerUseCase, never()).execute(any());
     }
 
     @Test
-    @DisplayName("GIVEN payload missing address WHEN POST /partners THEN returns 400 and does not invoke the use case")
+    @DisplayName("GIVEN payload missing address WHEN POST /partners THEN returns 400 Problem Details with address error and does not invoke the use case")
     void shouldReturn400WhenAddressIsMissing() throws Exception {
         // Given
         validPayload.remove("address");
 
         // When / Then
         mockMvc.perform(jsonPost(validPayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors[0].field").value("address"));
 
         verify(createPartnerUseCase, never()).execute(any());
     }
 
     @Test
-    @DisplayName("GIVEN payload with coverageArea.type not equal to MultiPolygon WHEN POST /partners THEN returns 400 and does not invoke the use case")
+    @DisplayName("GIVEN payload with coverageArea.type not equal to MultiPolygon WHEN POST /partners THEN returns 400 Problem Details with coverageArea.type error and does not invoke the use case")
     void shouldReturn400WhenCoverageAreaTypeIsInvalid() throws Exception {
         // Given
         ((ObjectNode) validPayload.get("coverageArea")).put("type", "Polygon");
 
         // When / Then
         mockMvc.perform(jsonPost(validPayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors[0].field").value("coverageArea.type"));
 
         verify(createPartnerUseCase, never()).execute(any());
     }
 
     @Test
-    @DisplayName("GIVEN payload with address.coordinates of wrong size WHEN POST /partners THEN returns 400 and does not invoke the use case")
+    @DisplayName("GIVEN payload with address.coordinates of wrong size WHEN POST /partners THEN returns 400 Problem Details with address.coordinates error and does not invoke the use case")
     void shouldReturn400WhenAddressCoordinatesHaveWrongSize() throws Exception {
         // Given
         ArrayNode coords = objectMapper.createArrayNode().add(10.0);
@@ -175,7 +199,34 @@ class PartnerControllerTest {
 
         // When / Then
         mockMvc.perform(jsonPost(validPayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors[0].field").value("address.coordinates"));
+
+        verify(createPartnerUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("GIVEN payload missing tradingName, ownerName and document WHEN POST /partners THEN returns 400 Problem Details with one entry per missing field")
+    void shouldReturn400WithAllErrorsWhenMultipleFieldsAreMissing() throws Exception {
+        // Given
+        validPayload.remove("tradingName");
+        validPayload.remove("ownerName");
+        validPayload.remove("document");
+
+        // When / Then
+        mockMvc.perform(jsonPost(validPayload))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/validation-failed"))
+                .andExpect(jsonPath("$.errors.length()").value(3))
+                .andExpect(jsonPath("$.errors[*].field",
+                        org.hamcrest.Matchers.containsInAnyOrder("tradingName", "ownerName", "document")));
 
         verify(createPartnerUseCase, never()).execute(any());
     }
@@ -193,6 +244,7 @@ class PartnerControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.title").value("Document already registered"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/document-already-registered"))
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(DocumentMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE));
@@ -235,6 +287,7 @@ class PartnerControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Partner not found"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/partner-not-found"))
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
@@ -279,6 +332,7 @@ class PartnerControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("No partner covers point"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/no-partner-covers-point"))
                 .andExpect(jsonPath("$.longitude").value(PointMother.DEFAULT_LONGITUDE))
                 .andExpect(jsonPath("$.latitude").value(PointMother.DEFAULT_LATITUDE));
     }
@@ -293,7 +347,8 @@ class PartnerControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.title").value("Invalid geometry"));
+                .andExpect(jsonPath("$.title").value("Invalid geometry"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/invalid-geometry"));
 
         verify(searchNearestPartnerUseCase, never()).execute(any());
     }
@@ -308,7 +363,8 @@ class PartnerControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.title").value("Invalid geometry"));
+                .andExpect(jsonPath("$.title").value("Invalid geometry"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/invalid-geometry"));
 
         verify(searchNearestPartnerUseCase, never()).execute(any());
     }
@@ -324,6 +380,7 @@ class PartnerControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.title").value("Invalid request parameter"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/invalid-request-parameter"))
                 .andExpect(jsonPath("$.parameter").value("lng"));
 
         verify(searchNearestPartnerUseCase, never()).execute(any());
@@ -339,6 +396,7 @@ class PartnerControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.title").value("Missing request parameter"))
+                .andExpect(jsonPath("$.type").value(PROBLEM_BASE_URI + "/missing-request-parameter"))
                 .andExpect(jsonPath("$.parameter").value("lng"));
 
         verify(searchNearestPartnerUseCase, never()).execute(any());

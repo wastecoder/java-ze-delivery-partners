@@ -24,3 +24,6 @@ logging:
   include-application-name: false
   level:
     com.wastecoder.partners: INFO
+
+problem-details:
+  base-uri: https://wastecoder.com/problems

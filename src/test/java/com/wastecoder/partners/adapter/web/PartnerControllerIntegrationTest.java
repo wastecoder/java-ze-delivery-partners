@@ -106,6 +106,7 @@ class PartnerControllerIntegrationTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.title").value("Document already registered"))
+                .andExpect(jsonPath("$.type").value("https://wastecoder.com/problems/document-already-registered"))
                 .andExpect(jsonPath("$.document").value(DocumentMother.DEFAULT_VALUE));
 
         assertThat(database.count()).isEqualTo(1);
@@ -155,6 +156,7 @@ class PartnerControllerIntegrationTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Partner not found"))
+                .andExpect(jsonPath("$.type").value("https://wastecoder.com/problems/partner-not-found"))
                 .andExpect(jsonPath("$.detail")
                         .value(org.hamcrest.Matchers.containsString(PartnerIdMother.DEFAULT_VALUE)))
                 .andExpect(jsonPath("$.partnerId").value(PartnerIdMother.DEFAULT_VALUE));
@@ -204,6 +206,7 @@ class PartnerControllerIntegrationTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("No partner covers point"))
+                .andExpect(jsonPath("$.type").value("https://wastecoder.com/problems/no-partner-covers-point"))
                 .andExpect(jsonPath("$.longitude").value(50.0))
                 .andExpect(jsonPath("$.latitude").value(50.0));
     }
@@ -218,7 +221,8 @@ class PartnerControllerIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.title").value("Invalid geometry"));
+                .andExpect(jsonPath("$.title").value("Invalid geometry"))
+                .andExpect(jsonPath("$.type").value("https://wastecoder.com/problems/invalid-geometry"));
     }
 
     private MockHttpServletRequestBuilder jsonPost(JsonNode body) throws Exception {
