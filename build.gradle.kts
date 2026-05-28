@@ -108,6 +108,9 @@ tasks.jacocoTestReport {
 		xml.required.set(true)
 		html.required.set(true)
 	}
+	executionData.setFrom(
+		fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") }
+	)
 	classDirectories.setFrom(
 		files(classDirectories.files.map {
 			fileTree(it) { exclude(jacocoExcludes) }
@@ -116,6 +119,10 @@ tasks.jacocoTestReport {
 }
 
 tasks.jacocoTestCoverageVerification {
+	dependsOn(tasks.test, integrationTest)
+	executionData.setFrom(
+		fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") }
+	)
 	classDirectories.setFrom(
 		files(classDirectories.files.map {
 			fileTree(it) { exclude(jacocoExcludes) }
@@ -123,11 +130,16 @@ tasks.jacocoTestCoverageVerification {
 	)
 	violationRules {
 		rule {
-			element = "CLASS"
-			includes = listOf("com.wastecoder.partners.application.*")
-			limit { minimum = "0.85".toBigDecimal() }
+			element = "BUNDLE"
+			limit {
+				counter = "LINE"
+				minimum = "0.85".toBigDecimal()
+			}
+			limit {
+				counter = "BRANCH"
+				minimum = "0.75".toBigDecimal()
+			}
 		}
-		rule { limit { minimum = "0.60".toBigDecimal() } }
 	}
 }
 
@@ -162,3 +174,5 @@ pitest {
 tasks.named("pitest") {
 	dependsOn(tasks.test)
 }
+
+apply(from = "gradle/test-summary.gradle.kts")
