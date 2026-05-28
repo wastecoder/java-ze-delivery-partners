@@ -13,6 +13,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +32,8 @@ import java.net.URI;
 @Tag(name = "Partner Endpoints",
         description = "Operations to register and search delivery partners (PDVs).")
 public class PartnerController {
+
+    private static final Logger log = LoggerFactory.getLogger(PartnerController.class);
 
     private final CreatePartnerUseCase createPartnerUseCase;
     private final GetPartnerUseCase getPartnerUseCase;
@@ -54,6 +58,7 @@ public class PartnerController {
             @ApiResponse(responseCode = "409", description = "Document already registered")
     })
     public ResponseEntity<PartnerResponse> create(@Valid @RequestBody CreatePartnerRequest request) {
+        log.info("Creating partner document={}", request.document());
         Partner partner = createPartnerUseCase.execute(request.toCommand());
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -75,6 +80,7 @@ public class PartnerController {
             @ApiResponse(responseCode = "404", description = "Partner not found")
     })
     public ResponseEntity<PartnerResponse> getById(@PathVariable String id) {
+        log.info("Looking up partner id={}", id);
         Partner partner = getPartnerUseCase.execute(new PartnerId(id));
         return ResponseEntity.ok(PartnerResponse.from(partner));
     }
@@ -91,6 +97,7 @@ public class PartnerController {
             @ApiResponse(responseCode = "404", description = "No partner covers the point")
     })
     public ResponseEntity<PartnerResponse> search(@RequestParam double lng, @RequestParam double lat) {
+        log.info("Searching nearest partner lng={} lat={}", lng, lat);
         Partner partner = searchNearestPartnerUseCase.execute(new Point(lng, lat));
         return ResponseEntity.ok(PartnerResponse.from(partner));
     }

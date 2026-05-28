@@ -16,3 +16,11 @@ mongock:
   migration-scan-package:
     - com.wastecoder.partners.adapter.config.mongock.migrations
   transactional: false
+
+logging:
+  structured:
+    format:
+      console: logstash
+  include-application-name: false
+  level:
+    com.wastecoder.partners: INFO
