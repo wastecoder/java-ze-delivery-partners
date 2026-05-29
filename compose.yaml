@@ -33,5 +33,23 @@ services:
       mongodb:
         condition: service_healthy
 
+  # App container — only started with the `full` profile so it does NOT conflict
+  # with `./gradlew bootRun` (which auto-starts the other compose services).
+  # Full stack: docker compose --profile full up --build
+  app:
+    build: .
+    container_name: 'partners-api'
+    profiles: ['full']
+    ports:
+      - '${APP_PORT:-8080}:8080'
+    environment:
+      # Inside the compose network the app reaches Mongo at host `mongodb`,
+      # not localhost — so it builds its own URI from the same credentials.
+      SPRING_DATA_MONGODB_URI: 'mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-secret}@mongodb:27017/${MONGO_INITDB_DATABASE:-partners}?authSource=admin'
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-seed}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
 volumes:
   mongo_data:

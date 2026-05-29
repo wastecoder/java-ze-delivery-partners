@@ -1,0 +1,20 @@
+# Build artifacts and caches (the image rebuilds from source)
+.git/
+.gradle/
+build/
+bin/
+out/
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+
+# Docs and local-only notes (not needed to build the jar)
+doc/
+HELP.md
+PROGRESS.md
+CLAUDE.md
+
+# Secrets
+.env

@@ -56,7 +56,12 @@ O `spring-boot-docker-compose` lê o `compose.yaml` e sobe o MongoDB sozinho; o 
 docker compose up -d
 ```
 
-Passo a passo completo, profiles e troubleshooting em [`doc/DEVELOPMENT.md`](doc/DEVELOPMENT.md).
+```bash
+# Modo full container: app + Mongo juntos (faz o build da imagem)
+docker compose --profile full up --build
+```
+
+O serviço `app` fica atrás do profile `full`, então `docker compose up` (e o `bootRun`) sobem só a infraestrutura — o full container é opt-in via `--profile full`. Passo a passo completo, profiles e troubleshooting em [`doc/DEVELOPMENT.md`](doc/DEVELOPMENT.md).
 
 ## Como rodar os testes
 
