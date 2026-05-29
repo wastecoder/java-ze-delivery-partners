@@ -4,7 +4,7 @@ API REST para cadastrar parceiros de entrega (PDVs) e encontrar o parceiro **mai
 
 > O enunciado original está em [`doc/CHALLENGE.md`](doc/CHALLENGE.md) (cópia do [brief oficial](https://github.com/ab-inbev-ze-company/ze-code-challenges/blob/master/backend_pt.md)).
 
-> **Idioma:** o código-fonte (classes, comentários, logs, commits) é todo em inglês; a documentação (este README e a pasta `doc/`) é em português. Veja a convenção em [`CLAUDE.md`](CLAUDE.md).
+> **Idioma:** o código-fonte (classes, comentários, logs, commits) é todo em inglês; a documentação (este README e a pasta `doc/`) é em português.
 
 ---
 
@@ -129,4 +129,3 @@ Sugestões prontas para **Fly.io** e **Railway** (free tier suficiente para o de
 | [`doc/TESTS.md`](doc/TESTS.md) | Estratégia de testes, Object Mother, JaCoCo, Pitest |
 | [`doc/DEPLOYMENT.md`](doc/DEPLOYMENT.md) | Deploy em produção (Fly.io, Railway, ECS, Cloud Run) |
 | [`doc/adr/`](doc/README.md#adrs) | Architecture Decision Records |
-| [`PROGRESS.md`](PROGRESS.md) | Notas de domínio, decisões e roadmap por fases |

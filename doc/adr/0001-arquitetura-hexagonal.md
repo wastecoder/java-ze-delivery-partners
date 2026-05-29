@@ -24,7 +24,7 @@ Adotar **arquitetura hexagonal (ports & adapters)** com layout horizontal sob `c
 
 ## Alternativas consideradas
 
-- **MVC flat (`controller`/`service`/`repository`).** Rejeitada: mistura regra de negócio com framework; domínio acoplado a Spring/Mongo; pior testabilidade. O `PROGRESS.md` rejeita isso explicitamente.
+- **MVC flat (`controller`/`service`/`repository`).** Rejeitada: mistura regra de negócio com framework; domínio acoplado a Spring/Mongo; pior testabilidade.
 - **Hexagonal por feature module** (como no `picpay-simplificado`). Não adotada: o domínio aqui é essencialmente um agregado (`Partner`); um único módulo coeso não justifica fatiar por feature.
 
 ## Consequências

@@ -29,7 +29,7 @@ Referência da API: stack e justificativas, schema do banco, taxonomia de erros 
 | Cobertura | **JaCoCo** | Gate no build: 85% linhas / 75% branches. |
 | Mutation testing | **Pitest** | Detecta asserts fracos. |
 
-> A tabela acima resume a seção 2 do [PROGRESS.md](../PROGRESS.md), que é a fonte de verdade das decisões.
+> As justificativas detalhadas de cada decisão estão nos [ADRs](README.md#adrs).
 
 ## 2. Arquitetura
 

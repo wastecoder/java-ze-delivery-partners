@@ -49,7 +49,7 @@ src/test/java/com/wastecoder/partners
 
 Fixtures **sempre** via padrão Object Mother (Martin Fowler, estilo clássico) — nunca construção ad-hoc inline de objetos de domínio, commands, documents ou payloads. As Mothers vivem em `src/test/java/com/wastecoder/partners/testsupport/mother/`.
 
-Regras (ver [ADR-0006](adr/0006-object-mother-para-fixtures.md) e o [CLAUDE.md](../CLAUDE.md)):
+Regras (ver [ADR-0006](adr/0006-object-mother-para-fixtures.md)):
 
 - Cada Mother é uma classe `final` com **construtor privado** e só **métodos estáticos**.
 - Métodos nomeados pelo **cenário** que produzem: `aValidPartner()`, `aCommandWithBlankTradingName()`, `aPartnerCoveringOriginWithNearbyAddress()`.

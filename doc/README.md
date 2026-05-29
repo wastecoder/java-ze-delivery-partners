@@ -41,4 +41,4 @@ Architecture Decision Records — o *porquê* de cada decisão estrutural.
 - **Tabelas em vez de prosa** ao enumerar campos, comandos, status ou erros.
 - **Linkar entre docs** quando um conceito aparece em mais de um lugar, em vez de duplicar.
 - **Adicionar um ADR antes de mudar uma decisão estrutural** — não silenciosamente. Ao substituir, datar o status do ADR antigo.
-- **Documentação em português; código em inglês** (ver [CLAUDE.md](../CLAUDE.md)).
+- **Documentação em português; código em inglês.**
