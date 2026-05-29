@@ -36,6 +36,10 @@ out/
 ### VS Code ###
 .vscode/
 
+### Local environment (keep .env.example versioned)
+.env
+!.env.example
+
 ### Personal notes (not part of the deliverable)
 PROGRESS.md
 CLAUDE.md

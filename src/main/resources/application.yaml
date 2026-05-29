@@ -8,7 +8,7 @@ spring:
       enabled: true
   data:
     mongodb:
-      uri: mongodb://root:secret@localhost:27017/partners?authSource=admin
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://root:secret@localhost:27017/partners?authSource=admin}
       auto-index-creation: false
 
 mongock:
